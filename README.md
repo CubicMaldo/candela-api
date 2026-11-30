@@ -18,7 +18,7 @@ La lógica de negocio vive en **PostgreSQL** (funciones, procedimientos, vistas 
 | Datos de prueba (seed) | sí | 8 usuarios, 18 lugares, 49 check-ins, 3 planes | [sql/06_seed.sql](sql/06_seed.sql) |
 | Contenedor APP + contenedor BD + red + volumen | sí | `app`, `db`, `candela_net`, `db_data` | [docker-compose.yml](docker-compose.yml) |
 | API REST con CRUD que usa la lógica de la BD | sí | 27 endpoints | [app/src](app/src) |
-| Documento (problema, ER, diccionario, arquitectura, justificación) | sí | | [docs/documento.md](docs/documento.md) |
+| Documento (problema, ER, diccionario, arquitectura, justificación) | sí | | [docs/documento.pdf](docs/documento.pdf) |
 
 ## Cómo levantar el proyecto
 
@@ -151,7 +151,7 @@ Abrir http://localhost:5173 (Vite redirige `/api` al contenedor en el puerto 800
 ├── frontend/                 # React 19 + Vite
 ├── sql/                      # 01_schema … 06_seed (se ejecutan al crear la BD)
 ├── tests/smoke_test.sql      # prueba de funciones, procedimientos y triggers
-└── docs/                     # diagrama ER, arquitectura y documento
+└── docs/                     # diagrama ER, arquitectura y documento (PDF + fuente LaTeX)
 ```
 
 ## Simplificaciones respecto a la app original
