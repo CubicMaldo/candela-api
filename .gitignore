@@ -1,19 +1,8 @@
-# Binarios
-tmp/
 candela-api
-
-# Variables de entorno — NUNCA al repo
 .env
-
-# Go
-vendor/
-
-# IDE
+node_modules/
+dist/
 .vscode/
 .idea/
-*.swp
-docs/
-
-# OS
 .DS_Store
 Thumbs.db

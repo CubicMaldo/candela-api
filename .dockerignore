@@ -1,16 +1,5 @@
-# Secretos — nunca dentro de la imagen
-.env
-.env.*
-
-# Git
+**/node_modules
+**/dist
 .git
-.gitignore
-
-# Binarios y temporales
-tmp/
-nomad-api
-
-# Documentación y configs de desarrollo
-*.md
-.air.toml
-Makefile
+.claude
+docs
