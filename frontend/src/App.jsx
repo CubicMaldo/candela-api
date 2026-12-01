@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { api, Notice, useAction } from './ui.jsx'
+import { Logo, Mark } from './brand.jsx'
+import Landing from './Landing.jsx'
 import Places from './pages/Places.jsx'
 import Feed from './pages/Feed.jsx'
 import Plans from './pages/Plans.jsx'
@@ -8,7 +10,7 @@ import Profile from './pages/Profile.jsx'
 import Database from './pages/Database.jsx'
 
 const TABS = [
-  ['places', 'Lugares', Places],
+  ['places', 'Mapa', Places],
   ['feed', 'Feed', Feed],
   ['plans', 'Planes', Plans],
   ['ranking', 'Ranking', Ranking],
@@ -38,13 +40,19 @@ function saveUser(user) {
 export default function App() {
   const [user, setUser] = useState(loadUser)
   const [tab, setTab] = useState('places')
+  const [entering, setEntering] = useState(false)
 
   function changeUser(next) {
     saveUser(next)
     setUser(next)
+    if (!next) setEntering(false)
   }
 
-  if (!user) return <Login onLogin={changeUser} />
+  if (!user) {
+    return entering
+      ? <Login onLogin={changeUser} onBack={() => setEntering(false)} />
+      : <Landing onEnter={() => setEntering(true)} />
+  }
 
   const refreshMe = () => api(`/users/${user.user_id}`).then(changeUser)
   const Page = TABS.find(([key]) => key === tab)[2]
@@ -52,16 +60,16 @@ export default function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <div className="brand">Candela</div>
+        <Logo />
         <nav className="tabs" aria-label="Secciones">
           {TABS.map(([key, label]) => (
-            <button key={key} className={key === tab ? 'tab active' : 'tab'} onClick={() => setTab(key)}>
+            <button key={key} className={key === tab ? 'tab active' : 'tab'} aria-current={key === tab ? 'page' : undefined} onClick={() => setTab(key)}>
               {label}
             </button>
           ))}
         </nav>
         <div className="me">
-          <span>@{user.username}</span>
+          <span className="muted">@{user.username}</span>
           <strong>{user.points_total} pts</strong>
           <span className="badge">{user.badge_level}</span>
           <button className="link" onClick={() => changeUser(null)}>Salir</button>
@@ -74,7 +82,7 @@ export default function App() {
   )
 }
 
-function Login({ onLogin }) {
+function Login({ onLogin, onBack }) {
   const [mode, setMode] = useState('login')
   const { run, busy, notice } = useAction()
 
@@ -88,9 +96,12 @@ function Login({ onLogin }) {
 
   return (
     <div className="login">
-      <form className="card login-card" onSubmit={submit}>
-        <h1 className="brand-lg">Candela</h1>
-        <p className="muted">Descubre Barranquilla, haz check-in y suma puntos con tus amigos.</p>
+      <form className="login-card" onSubmit={submit} data-enter>
+        <Mark size={44} />
+        <div>
+          <h1>{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</h1>
+          <p className="muted">{mode === 'login' ? 'Vuelve a lo que está prendido.' : 'Empieza a sumar puntos en Barranquilla.'}</p>
+        </div>
         {mode === 'register' && (
           <>
             <label>Nombre completo<input name="full_name" required /></label>
@@ -98,14 +109,15 @@ function Login({ onLogin }) {
             <label>Fecha de nacimiento<input name="birth_date" type="date" required /></label>
           </>
         )}
-        <label>Usuario<input name="username" autoComplete="username" required /></label>
+        <label>Usuario<input name="username" autoComplete="username" placeholder="ana_uninorte" required /></label>
         <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>
         <Notice notice={notice} />
-        <button className="primary" disabled={busy}>{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
+        <button className="btn primary" disabled={busy}>{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
         <button type="button" className="link" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? '¿No tienes cuenta? Regístrate' : 'Ya tengo cuenta'}
+          {mode === 'login' ? 'Crear una cuenta' : 'Ya tengo cuenta'}
         </button>
-        {mode === 'login' && <p className="hint">Demo: <code>ana_uninorte</code> / <code>candela123</code></p>}
+        {mode === 'login' && <p className="hint">Cuenta de prueba: <code>ana_uninorte</code> / <code>candela123</code></p>}
+        <button type="button" className="link back" onClick={onBack}>Volver al inicio</button>
       </form>
     </div>
   )
