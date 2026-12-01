@@ -8,6 +8,7 @@ import Plans from './pages/Plans.jsx'
 import Ranking from './pages/Ranking.jsx'
 import Profile from './pages/Profile.jsx'
 import Database from './pages/Database.jsx'
+import Admin from './pages/Admin.jsx'
 
 const TABS = [
   ['places', 'Mapa', Places],
@@ -17,6 +18,8 @@ const TABS = [
   ['profile', 'Perfil', Profile],
   ['db', 'Base de datos', Database],
 ]
+
+const ADMIN_TAB = ['admin', 'Auditoría', Admin]
 
 const STORAGE_KEY = 'candela.user'
 
@@ -55,14 +58,15 @@ export default function App() {
   }
 
   const refreshMe = () => api(`/users/${user.user_id}`).then(changeUser)
-  const Page = TABS.find(([key]) => key === tab)[2]
+  const tabs = user.is_admin ? [...TABS, ADMIN_TAB] : TABS
+  const Page = (tabs.find(([key]) => key === tab) ?? tabs[0])[2]
 
   return (
     <div className="shell">
       <header className="topbar">
         <Logo />
         <nav className="tabs" aria-label="Secciones">
-          {TABS.map(([key, label]) => (
+          {tabs.map(([key, label]) => (
             <button key={key} className={key === tab ? 'tab active' : 'tab'} aria-current={key === tab ? 'page' : undefined} onClick={() => setTab(key)}>
               {label}
             </button>
@@ -70,8 +74,12 @@ export default function App() {
         </nav>
         <div className="me">
           <span className="muted">@{user.username}</span>
-          <strong>{user.points_total} pts</strong>
-          <span className="badge">{user.badge_level}</span>
+          {user.is_admin ? <span className="badge">Admin</span> : (
+            <>
+              <strong>{user.points_total} pts</strong>
+              <span className="badge">{user.badge_level}</span>
+            </>
+          )}
           <button className="link" onClick={() => changeUser(null)}>Salir</button>
         </div>
       </header>

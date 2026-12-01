@@ -411,3 +411,36 @@ td.diff { max-width: 420px; color: var(--text-2); }
   .actions .btn { flex: 1; }
 }
 .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(.85) brightness(.62) contrast(1.15); }
+
+.audit-filters { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.audit-summary { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-top: 1px solid var(--line); }
+.audit-summary div { padding-top: 14px; }
+.audit-summary dt { font-size: 13px; color: var(--text-2); }
+.audit-summary dd { margin: 0; font-size: 28px; font-weight: 500; font-stretch: 92%; }
+.audit-entry summary {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 200px minmax(220px, 1fr) 2fr;
+  gap: 16px;
+  align-items: start;
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+.audit-entry summary::-webkit-details-marker { display: none; }
+.audit-entry summary:hover, .audit-entry[open] summary { background: var(--surface); }
+.audit-when, .audit-what, .audit-changes { display: grid; gap: 4px; justify-items: start; }
+.audit-changes { color: var(--text-2); }
+.change code { background: none; padding: 0; color: var(--text-2); }
+.change strong { color: var(--text); }
+.audit-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 4px 12px 20px; background: var(--surface); }
+.snapshot dl { margin: 0; }
+.snapshot dl div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.snapshot dt { color: var(--text-3); }
+.snapshot dd { margin: 0; word-break: break-word; }
+.snapshot .changed { background: var(--surface-2); }
+.snapshot .changed dd { color: var(--text); font-weight: 500; }
+@media (max-width: 760px) {
+  .audit-entry summary, .audit-detail { grid-template-columns: 1fr; }
+  .audit-summary { grid-template-columns: repeat(2, 1fr); }
+}

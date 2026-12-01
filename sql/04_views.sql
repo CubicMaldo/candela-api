@@ -17,12 +17,13 @@ LEFT JOIN point_transactions pt ON pt.checkin_id = ci.checkin_id
 GROUP BY ci.checkin_id, u.user_id, p.place_id, c.category_id;
 
 CREATE OR REPLACE VIEW vw_user_ranking AS
-SELECT RANK() OVER (ORDER BY u.points_total DESC)::INT AS position,
+SELECT RANK() OVER (PARTITION BY u.is_admin ORDER BY u.points_total DESC)::INT AS position,
        u.user_id,
        u.username,
        u.full_name,
        u.email,
        u.birth_date,
+       u.is_admin,
        u.points_total,
        fn_badge_level(u.points_total) AS badge_level,
        COUNT(ci.checkin_id)::INT AS total_checkins,
@@ -75,6 +76,29 @@ JOIN plan_participants pp ON pp.plan_id = pl.plan_id
 JOIN users u              ON u.user_id = pp.user_id
 GROUP BY pl.plan_id, cu.user_id, p.place_id;
 
+CREATE OR REPLACE VIEW vw_audit_trail AS
+SELECT a.audit_id,
+       a.changed_at,
+       a.table_name,
+       a.operation,
+       a.record_id,
+       COALESCE(a.new_data ->> 'name', a.new_data ->> 'username',
+                a.old_data ->> 'name', a.old_data ->> 'username') AS record_label,
+       a.db_user,
+       CASE WHEN a.operation = 'UPDATE' THEN (
+           SELECT COALESCE(json_agg(json_build_object(
+                      'field', k,
+                      'before', a.old_data -> k,
+                      'after', a.new_data -> k
+                  ) ORDER BY k), '[]'::json)
+           FROM jsonb_object_keys(a.new_data) AS k
+           WHERE k <> 'updated_at' AND (a.old_data -> k) IS DISTINCT FROM (a.new_data -> k)
+       ) END AS changes,
+       a.old_data,
+       a.new_data
+FROM audit_log a;
+
+COMMENT ON VIEW vw_audit_trail  IS 'Bitácora legible para el administrador: nombre del registro afectado y solo los campos que cambiaron en cada UPDATE.';
 COMMENT ON VIEW vw_checkin_feed IS 'Feed de actividad: une check_ins, users, places, categories y point_transactions (5 tablas).';
 COMMENT ON VIEW vw_user_ranking IS 'Ranking global con insignia calculada (fn_badge_level) y estadísticas de visitas. Usa la función de ventana RANK().';
 COMMENT ON VIEW vw_place_stats  IS 'Lugares con su categoría y métricas de popularidad (check-ins, visitantes únicos, última visita).';

@@ -14,6 +14,7 @@ CREATE TABLE users (
     password_hash  TEXT         NOT NULL,
     birth_date     DATE         NOT NULL,
     points_total   INT          NOT NULL DEFAULT 0 CHECK (points_total >= 0),
+    is_admin       BOOLEAN      NOT NULL DEFAULT FALSE,
     created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );

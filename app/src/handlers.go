@@ -38,7 +38,7 @@ func listCategories(w http.ResponseWriter, r *http.Request) {
 }
 
 func listUsers(w http.ResponseWriter, r *http.Request) {
-	list(w, r, "SELECT * FROM vw_user_ranking ORDER BY position, username")
+	list(w, r, "SELECT * FROM vw_user_ranking WHERE NOT is_admin ORDER BY position, username")
 }
 
 func getUser(w http.ResponseWriter, r *http.Request) {
@@ -337,7 +337,23 @@ func deletePlan(w http.ResponseWriter, r *http.Request) {
 }
 
 func listAudit(w http.ResponseWriter, r *http.Request) {
-	list(w, r, "SELECT * FROM audit_log ORDER BY audit_id DESC LIMIT 100")
+	var isAdmin bool
+	if err := db.QueryRow(r.Context(), "SELECT COALESCE((SELECT is_admin FROM users WHERE user_id = $1), FALSE)",
+		queryInt(r, "user_id")).Scan(&isAdmin); err != nil {
+		fail(w, err)
+		return
+	}
+	if !isAdmin {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Solo un administrador puede ver la auditoría"})
+		return
+	}
+	q := r.URL.Query()
+	list(w, r, `
+		SELECT * FROM vw_audit_trail
+		WHERE (NULLIF($1, '') IS NULL OR table_name = $1)
+		  AND (NULLIF($2, '') IS NULL OR operation = $2)
+		ORDER BY audit_id DESC
+		LIMIT 200`, q.Get("table"), q.Get("operation"))
 }
 
 func listDBObjects(w http.ResponseWriter, r *http.Request) {

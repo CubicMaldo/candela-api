@@ -22,6 +22,9 @@ FROM (VALUES
 ) AS v(n, username, full_name, email, birth_date)
 ORDER BY v.n;
 
+INSERT INTO users (username, full_name, email, password_hash, birth_date, is_admin)
+VALUES ('admin', 'Administrador', 'admin@candela.app', crypt('admin123', gen_salt('bf', 8)), '1990-01-01', TRUE);
+
 INSERT INTO places (category_id, name, description, latitude, longitude, geofence_meters)
 SELECT c.category_id, v.name, v.description, v.lat, v.lng, v.geofence
 FROM (VALUES

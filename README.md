@@ -13,9 +13,9 @@ La lógica de negocio vive en **PostgreSQL** (funciones, procedimientos, vistas 
 | Tablas relacionadas y normalizadas (3FN) | 6 | 9 | [sql/01_schema.sql](sql/01_schema.sql), [docs/diagrama_er.png](docs/diagrama_er.png) |
 | Funciones | 2 | 4 | [sql/02_functions.sql](sql/02_functions.sql) |
 | Procedimientos con transacciones | 2 | 3 | [sql/03_procedures.sql](sql/03_procedures.sql) |
-| Vistas (una multi-tabla) | 2 | 4 | [sql/04_views.sql](sql/04_views.sql) |
+| Vistas (una multi-tabla) | 2 | 5 | [sql/04_views.sql](sql/04_views.sql) |
 | Triggers con propósito | 2 | 7 (4 funciones de trigger) | [sql/05_triggers.sql](sql/05_triggers.sql) |
-| Datos de prueba (seed) | sí | 8 usuarios, 18 lugares, 49 check-ins, 3 planes | [sql/06_seed.sql](sql/06_seed.sql) |
+| Datos de prueba (seed) | sí | 8 usuarios + 1 admin, 18 lugares, 49 check-ins, 3 planes | [sql/06_seed.sql](sql/06_seed.sql) |
 | Contenedor APP + contenedor BD + red + volumen | sí | `app`, `db`, `candela_net`, `db_data` | [docker-compose.yml](docker-compose.yml) |
 | API REST con CRUD que usa la lógica de la BD | sí | 27 endpoints | [app/src](app/src) |
 | Documento (problema, ER, diccionario, arquitectura, justificación) | sí | | [docs/documento.pdf](docs/documento.pdf) |
@@ -32,6 +32,7 @@ Abrir **http://localhost:8000**. Usuarios de prueba (contraseña `candela123` pa
 
 | Usuario | Para qué sirve en la demo |
 |---|---|
+| `admin` (contraseña `admin123`) | Administrador: ve la pestaña **Auditoría** con el historial de cambios |
 | `ana_uninorte` | Usuario principal: tiene una invitación pendiente, una solicitud de amistad entrante y un plan aceptado en el Malecón |
 | `caro_barrios` | Tiene 115 pts: un check-in en una discoteca la sube de insignia en vivo |
 | `el_rey_del_parche` | Primer lugar del ranking |
@@ -63,12 +64,13 @@ La prueba automática ejecuta los procedimientos y verifica los triggers dentro 
 | Vista | `vw_user_ranking` | Ranking con `RANK()`, insignia y estadísticas |
 | Vista | `vw_place_stats` | Lugares con categoría y métricas de popularidad |
 | Vista | `vw_plan_details` | Planes con participantes en JSON y estado `EXPIRED` calculado |
+| Vista | `vw_audit_trail` | Auditoría legible: nombre del registro y solo los campos que cambiaron |
 | Trigger | `trg_point_transactions_apply` | Mantiene `users.points_total` (suma al insertar, resta al borrar) |
 | Trigger | `trg_plan_participants_sync` | Recalcula el estado del plan cuando un participante responde o completa |
 | Trigger | `trg_users_audit`, `trg_places_audit` | Auditoría con antes/después en JSONB (sin el hash de la contraseña) |
 | Trigger | `trg_*_updated_at` | Actualiza `updated_at` en users, places y plans |
 
-La pestaña **Base de datos** del frontend lee estos objetos en vivo desde el catálogo de PostgreSQL y muestra la bitácora de auditoría.
+La pestaña **Base de datos** del frontend lee estos objetos en vivo desde el catálogo de PostgreSQL. La cuenta `admin` tiene además la pestaña **Auditoría**, que muestra `vw_audit_trail` con filtros por tabla y operación.
 
 ## API REST
 
@@ -94,7 +96,7 @@ Base: `http://localhost:8000/api`. Todas las respuestas son JSON. Los errores de
 | POST | `/plans` | `CALL sp_create_plan` |
 | POST | `/plans/{id}/respond` | `CALL sp_respond_plan` → trigger de estado |
 | DELETE | `/plans/{id}` | DELETE (cascada a participantes) |
-| GET | `/audit` | `audit_log` |
+| GET | `/audit?user_id=&table=&operation=` | `vw_audit_trail` (solo si `user_id` es admin; si no, 403) |
 | GET | `/db/objects` | catálogo: `pg_proc`, `pg_views`, `pg_trigger` |
 
 Ejemplo:
@@ -124,7 +126,7 @@ Demo en vivo (con `ana_uninorte`):
 3. En otro lugar, cambiar la latitud a `11.05` y confirmar: `sp_register_checkin` lo rechaza por distancia.
 4. **Planes → Nuevo plan**, invitar a un amigo y a `dani_nocturno` (no es amigo): el procedimiento revierte todo y el plan no se crea.
 5. **Planes**: aceptar la invitación de Valentina → el trigger cambia el plan a *Aceptado*.
-6. **Lugares → Editar** un lugar y luego **Base de datos → Auditoría**: aparece el antes/después.
+6. **Mapa → Editar lugar**, cambiar el radio y guardar. Luego entrar como `admin` → **Auditoría**: aparece el cambio con el antes y el después.
 7. **Lugares → Eliminar** La Troja: la FK `ON DELETE RESTRICT` lo impide porque tiene check-ins.
 8. **Perfil → Mis check-ins → Borrar**: el trigger descuenta los puntos.
 
