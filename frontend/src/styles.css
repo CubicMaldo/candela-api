@@ -220,3 +220,5 @@ td.diff { max-width: 420px; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .grid, .columns { grid-template-columns: 1fr; }
 }
+.done-today { font-size: 14px; font-weight: 600; color: #2f5a40; background: #e8f1eb; border-radius: var(--radius-sm); padding: 6px 12px; }
+button.primary:disabled { background: var(--border-strong); border-color: var(--border-strong); cursor: not-allowed; }

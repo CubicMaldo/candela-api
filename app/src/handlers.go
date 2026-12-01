@@ -162,7 +162,14 @@ func deleteFriendship(w http.ResponseWriter, r *http.Request) {
 }
 
 func listPlaces(w http.ResponseWriter, r *http.Request) {
-	list(w, r, "SELECT * FROM vw_place_stats ORDER BY total_checkins DESC, name")
+	list(w, r, `
+		SELECT v.*, EXISTS (
+			SELECT 1 FROM check_ins c
+			WHERE c.place_id = v.place_id AND c.user_id = $1
+			  AND (c.checked_in_at AT TIME ZONE 'America/Bogota')::date = (NOW() AT TIME ZONE 'America/Bogota')::date
+		) AS checked_in_today
+		FROM vw_place_stats v
+		ORDER BY v.name`, queryInt(r, "user_id"))
 }
 
 func nearbyPlaces(w http.ResponseWriter, r *http.Request) {

@@ -3,10 +3,8 @@ import { api, Async, Notice, useAction, useData } from '../ui.jsx'
 
 const UNINORTE = { lat: 11.0195, lng: -74.8505 }
 
-const loadAll = () => Promise.all([api('/places'), api('/categories')])
-
 export default function Places({ user, onUserChange }) {
-  const [data, reload] = useData(loadAll)
+  const [data, reload] = useData(() => Promise.all([api(`/places?user_id=${user.user_id}`), api('/categories')]))
   const [category, setCategory] = useState('')
   const [editing, setEditing] = useState(null)
   const { run, notice } = useAction()
@@ -79,7 +77,11 @@ function PlaceCard({ place, user, onCheckin, onEdit, onDelete }) {
         },
       }),
       c => `Check-in registrado: +${c.points_awarded} puntos`,
-    ).then(c => c && onCheckin())
+    ).then(c => {
+      if (!c) return
+      setOpen(false)
+      onCheckin()
+    })
   }
 
   return (
@@ -88,6 +90,7 @@ function PlaceCard({ place, user, onCheckin, onEdit, onDelete }) {
         <h3>{place.name}</h3>
         <span className="chip">{place.category}</span>
       </div>
+      {place.checked_in_today && <p className="done-today">Ya hiciste check-in aquí hoy</p>}
       {place.description && <p className="muted">{place.description}</p>}
       <p className="stats">
         <span><strong>{place.total_checkins}</strong> check-ins</span>
@@ -96,11 +99,13 @@ function PlaceCard({ place, user, onCheckin, onEdit, onDelete }) {
       </p>
       {!place.is_active && <p className="muted">Inactivo</p>}
       <div className="actions">
-        <button className="primary" onClick={() => setOpen(!open)}>Check-in</button>
+        <button className="primary" disabled={place.checked_in_today || !place.is_active} onClick={() => setOpen(!open)}>
+          {place.checked_in_today ? 'Hecho hoy' : 'Check-in'}
+        </button>
         <button onClick={onEdit}>Editar</button>
         <button className="danger" onClick={onDelete}>Eliminar</button>
       </div>
-      {open && (
+      {open && !place.checked_in_today && (
         <form className="checkin" onSubmit={checkin}>
           <p className="hint">Tu ubicación (radio permitido: {place.geofence_meters} m). Cámbiala para simular que estás lejos.</p>
           <div className="row">

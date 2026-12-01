@@ -120,7 +120,7 @@ Antes de presentar, reinicia los datos (`docker compose down -v` y `docker compo
 Demo en vivo (con `ana_uninorte`):
 
 1. **Lugares → Gran Malecón del Río → Check-in → Confirmar**: suma 80 pts (20 base + 10 primer check-in del día + 50 por completar el plan). Los puntos del encabezado cambian por el trigger.
-2. Repetir el check-in: la BD lo rechaza (índice único por usuario/lugar/día).
+2. La tarjeta queda marcada como *Hecho hoy*. Si se repite el check-in desde Postman o `curl`, la BD lo rechaza con 409 (índice único por usuario/lugar/día).
 3. En otro lugar, cambiar la latitud a `11.05` y confirmar: `sp_register_checkin` lo rechaza por distancia.
 4. **Planes → Nuevo plan**, invitar a un amigo y a `dani_nocturno` (no es amigo): el procedimiento revierte todo y el plan no se crea.
 5. **Planes**: aceptar la invitación de Valentina → el trigger cambia el plan a *Aceptado*.
