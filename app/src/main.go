@@ -61,7 +61,7 @@ func main() {
 	mux.HandleFunc("GET /api/audit", listAudit)
 	mux.HandleFunc("GET /api/db/objects", listDBObjects)
 
-	mux.Handle("/", http.FileServer(http.Dir(env("STATIC_DIR", "static"))))
+	mux.Handle("/", staticFiles(http.FileServer(http.Dir(env("STATIC_DIR", "static")))))
 
 	addr := ":" + env("PORT", "8000")
 	log.Printf("Candela API escuchando en %s", addr)
@@ -79,6 +79,17 @@ func logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			log.Printf("%s %s", r.Method, r.URL.RequestURI())
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func staticFiles(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
 		}
 		next.ServeHTTP(w, r)
 	})
