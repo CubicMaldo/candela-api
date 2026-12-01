@@ -106,6 +106,19 @@ curl -X POST http://localhost:8000/api/checkins -H "Content-Type: application/js
   -d '{"user_id": 4, "place_id": 13, "latitude": 11.008, "longitude": -74.785}'
 ```
 
+## Rutas del frontend
+
+| Ruta | Pantalla | Acceso |
+|---|---|---|
+| `/` | Landing | Público |
+| `/entrar` | Login y registro (`?next=` vuelve a la página pedida) | Público |
+| `/usuario/mapa` y `/usuario/mapa/{place_id}` | Mapa con la ficha del lugar | Sesión iniciada |
+| `/usuario/feed`, `/usuario/planes`, `/usuario/ranking`, `/usuario/perfil` | Secciones del usuario | Sesión iniciada |
+| `/usuario/base-de-datos` | Objetos de la BD leídos del catálogo | Sesión iniciada |
+| `/admin/auditoria` | Auditoría (`vw_audit_trail`) | Solo `admin` |
+
+Sin sesión, cualquier ruta privada redirige a `/entrar`; un usuario normal que abre `/admin/...` vuelve a `/usuario/mapa`. El servidor Go responde `index.html` para toda ruta que no sea `/api/...` ni un archivo, así que recargar o abrir un enlace directo funciona.
+
 ## Guion sugerido para la sustentación
 
 | Momento | Qué mostrar |

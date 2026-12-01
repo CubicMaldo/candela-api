@@ -7,6 +7,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -61,7 +63,7 @@ func main() {
 	mux.HandleFunc("GET /api/audit", listAudit)
 	mux.HandleFunc("GET /api/db/objects", listDBObjects)
 
-	mux.Handle("/", staticFiles(http.FileServer(http.Dir(env("STATIC_DIR", "static")))))
+	mux.Handle("/", staticFiles(env("STATIC_DIR", "static")))
 
 	addr := ":" + env("PORT", "8000")
 	log.Printf("Candela API escuchando en %s", addr)
@@ -84,14 +86,24 @@ func logRequests(next http.Handler) http.Handler {
 	})
 }
 
-func staticFiles(next http.Handler) http.Handler {
+func staticFiles(dir string) http.Handler {
+	files := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "Ruta de la API no encontrada"})
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		} else {
-			w.Header().Set("Cache-Control", "no-cache")
+			files.ServeHTTP(w, r)
+			return
 		}
-		next.ServeHTTP(w, r)
+		w.Header().Set("Cache-Control", "no-cache")
+		if info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(path.Clean(r.URL.Path)))); err == nil && !info.IsDir() {
+			files.ServeHTTP(w, r)
+			return
+		}
+		http.ServeFile(w, r, filepath.Join(dir, "index.html"))
 	})
 }
 

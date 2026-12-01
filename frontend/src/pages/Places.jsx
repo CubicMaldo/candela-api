@@ -1,34 +1,36 @@
 import { useCallback, useMemo, useState } from 'react'
 import { api, Async, Notice, timeAgo, useAction, useData } from '../ui.jsx'
 import { PlaceMap, isLive } from '../brand.jsx'
+import { navigate } from '../router.jsx'
 
 const UNINORTE = { lat: 11.0195, lng: -74.8505 }
 
-export default function Places({ user, onUserChange }) {
+const openPlace = id => navigate(id ? `/usuario/mapa/${id}` : '/usuario/mapa', { replace: true })
+
+export default function Places({ user, params, onUserChange }) {
   const [data, reload] = useData(() => Promise.all([api(`/places?user_id=${user.user_id}`), api('/categories')]))
   return (
     <Async promise={data}>
       {([places, categories]) => (
-        <PlacesView places={places} categories={categories} user={user} reload={reload} onUserChange={onUserChange} />
+        <PlacesView places={places} categories={categories} user={user} placeId={Number(params.placeId) || null} reload={reload} onUserChange={onUserChange} />
       )}
     </Async>
   )
 }
 
-function PlacesView({ places, categories, user, reload, onUserChange }) {
+function PlacesView({ places, categories, user, placeId, reload, onUserChange }) {
   const [category, setCategory] = useState('')
-  const [selectedId, setSelectedId] = useState(null)
   const [editing, setEditing] = useState(null)
   const { run, notice } = useAction()
-  const selectPlace = useCallback(p => setSelectedId(p.place_id), [])
+  const selectPlace = useCallback(p => openPlace(p.place_id), [])
   const visible = useMemo(() => places.filter(p => !category || p.category === category), [places, category])
   const live = places.filter(isLive)
-  const selected = places.find(p => p.place_id === selectedId) ?? live[0] ?? places[0]
+  const selected = places.find(p => p.place_id === placeId) ?? live[0] ?? places[0]
 
   function remove(place) {
     if (!confirm(`¿Eliminar ${place.name}?`)) return
     run(() => api(`/places/${place.place_id}`, { method: 'DELETE' }), 'Lugar eliminado').then(r => {
-      if (r === null) setSelectedId(null)
+      if (r === null) openPlace(null)
       reload()
     })
   }
@@ -81,7 +83,7 @@ function PlacesView({ places, categories, user, reload, onUserChange }) {
       <ul className="rows place-rows">
         {visible.map(p => (
           <li key={p.place_id}>
-            <button className={p.place_id === selected?.place_id ? 'row-button selected' : 'row-button'} onClick={() => setSelectedId(p.place_id)}>
+            <button className={p.place_id === selected?.place_id ? 'row-button selected' : 'row-button'} onClick={() => openPlace(p.place_id)}>
               <span className="row-name">{isLive(p) && <span className="dot" />}{p.name}</span>
               <span className="muted">{p.category}</span>
               <span className="muted">{p.total_checkins} check-ins</span>

@@ -9,7 +9,7 @@ const KIND_LABELS = [
   ['TRIGGER', 'triggers'],
 ]
 
-export default function Landing({ onEnter }) {
+export default function Landing({ onEnter, signedIn }) {
   const [data] = useState(() => Promise.all([api('/places'), api('/checkins'), api('/db/objects')]))
 
   return (
@@ -20,7 +20,7 @@ export default function Landing({ onEnter }) {
           <a href="#como-funciona">Cómo funciona</a>
           <a href="#base-de-datos">Base de datos</a>
         </nav>
-        <button className="btn" onClick={onEnter}>Entrar</button>
+        <button className="btn" onClick={onEnter}>{signedIn ? 'Ir a mi mapa' : 'Entrar'}</button>
       </header>
 
       <Async promise={data}>

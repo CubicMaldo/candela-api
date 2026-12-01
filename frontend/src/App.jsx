@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, Notice, useAction } from './ui.jsx'
 import { Logo, Mark } from './brand.jsx'
+import { Link, match, navigate, useLocation } from './router.jsx'
 import Landing from './Landing.jsx'
 import Places from './pages/Places.jsx'
 import Feed from './pages/Feed.jsx'
@@ -10,16 +11,20 @@ import Profile from './pages/Profile.jsx'
 import Database from './pages/Database.jsx'
 import Admin from './pages/Admin.jsx'
 
-const TABS = [
-  ['places', 'Mapa', Places],
-  ['feed', 'Feed', Feed],
-  ['plans', 'Planes', Plans],
-  ['ranking', 'Ranking', Ranking],
-  ['profile', 'Perfil', Profile],
-  ['db', 'Base de datos', Database],
+const HOME = '/usuario/mapa'
+
+const USER_SECTIONS = [
+  { path: '/usuario/mapa', label: 'Mapa', page: Places, patterns: ['/usuario/mapa', '/usuario/mapa/:placeId'] },
+  { path: '/usuario/feed', label: 'Feed', page: Feed },
+  { path: '/usuario/planes', label: 'Planes', page: Plans },
+  { path: '/usuario/ranking', label: 'Ranking', page: Ranking },
+  { path: '/usuario/perfil', label: 'Perfil', page: Profile },
+  { path: '/usuario/base-de-datos', label: 'Base de datos', page: Database },
 ]
 
-const ADMIN_TAB = ['admin', 'Auditoría', Admin]
+const ADMIN_SECTIONS = [
+  { path: '/admin/auditoria', label: 'Auditoría', page: Admin, admin: true },
+]
 
 const STORAGE_KEY = 'candela.user'
 
@@ -40,57 +45,102 @@ function saveUser(user) {
   }
 }
 
+function resolve(path, query, user) {
+  if (path === '/') return { view: 'landing' }
+  if (path === '/entrar') return user ? { redirect: query.get('next') || HOME } : { view: 'login' }
+
+  const isPrivate = path.startsWith('/usuario') || path.startsWith('/admin')
+  if (!isPrivate) return { view: 'not-found' }
+  if (!user) return { redirect: `/entrar?next=${encodeURIComponent(path)}` }
+  if (path === '/usuario') return { redirect: HOME }
+  if (path === '/admin') return { redirect: ADMIN_SECTIONS[0].path }
+
+  for (const section of [...USER_SECTIONS, ...ADMIN_SECTIONS]) {
+    for (const pattern of section.patterns ?? [section.path]) {
+      const params = match(pattern, path)
+      if (!params) continue
+      if (section.admin && !user.is_admin) return { redirect: HOME }
+      return { view: 'app', section, params }
+    }
+  }
+  return { view: 'not-found' }
+}
+
 export default function App() {
   const [user, setUser] = useState(loadUser)
-  const [tab, setTab] = useState('places')
-  const [entering, setEntering] = useState(false)
+  const { path, query } = useLocation()
+
+  let route = resolve(path, query, user)
+  if (route.redirect) {
+    history.replaceState(null, '', route.redirect)
+    const target = new URL(route.redirect, location.origin)
+    route = resolve(target.pathname, target.searchParams, user)
+  }
 
   function changeUser(next) {
     saveUser(next)
     setUser(next)
-    if (!next) setEntering(false)
   }
 
-  if (!user) {
-    return entering
-      ? <Login onLogin={changeUser} onBack={() => setEntering(false)} />
-      : <Landing onEnter={() => setEntering(true)} />
+  function logout() {
+    changeUser(null)
+    navigate('/')
   }
 
+  if (route.view === 'landing') return <Landing onEnter={() => navigate(user ? HOME : '/entrar')} signedIn={Boolean(user)} />
+  if (route.view === 'login') {
+    return <Login onLogin={next => { changeUser(next); navigate(query.get('next') || HOME, { replace: true }) }} />
+  }
+  if (route.view === 'not-found') return <NotFound />
+
+  const sections = user.is_admin ? [...USER_SECTIONS, ...ADMIN_SECTIONS] : USER_SECTIONS
   const refreshMe = () => api(`/users/${user.user_id}`).then(changeUser)
-  const tabs = user.is_admin ? [...TABS, ADMIN_TAB] : TABS
-  const Page = (tabs.find(([key]) => key === tab) ?? tabs[0])[2]
+  const { section, params } = route
+  const Page = section.page
 
   return (
     <div className="shell">
       <header className="topbar">
-        <Logo />
+        <Link to="/" className="logo-link" aria-label="Candela, ir al inicio"><Logo /></Link>
         <nav className="tabs" aria-label="Secciones">
-          {tabs.map(([key, label]) => (
-            <button key={key} className={key === tab ? 'tab active' : 'tab'} aria-current={key === tab ? 'page' : undefined} onClick={() => setTab(key)}>
-              {label}
-            </button>
+          {sections.map(s => (
+            <Link key={s.path} to={s.path} className={s === section ? 'tab active' : 'tab'} aria-current={s === section ? 'page' : undefined}>
+              {s.label}
+            </Link>
           ))}
         </nav>
         <div className="me">
-          <span className="muted">@{user.username}</span>
+          <Link to="/usuario/perfil" className="muted me-link">@{user.username}</Link>
           {user.is_admin ? <span className="badge">Admin</span> : (
             <>
               <strong>{user.points_total} pts</strong>
               <span className="badge">{user.badge_level}</span>
             </>
           )}
-          <button className="link" onClick={() => changeUser(null)}>Salir</button>
+          <button className="link" onClick={logout}>Salir</button>
         </div>
       </header>
       <main className="content">
-        <Page key={tab} user={user} onUserChange={refreshMe} />
+        <Page key={section.path} user={user} params={params} onUserChange={refreshMe} />
       </main>
     </div>
   )
 }
 
-function Login({ onLogin, onBack }) {
+function NotFound() {
+  return (
+    <div className="login">
+      <div className="login-card">
+        <Mark size={44} />
+        <h1>Esta página no existe</h1>
+        <p className="muted">Revisa la dirección o vuelve al inicio.</p>
+        <Link to="/" className="btn primary">Volver al inicio</Link>
+      </div>
+    </div>
+  )
+}
+
+function Login({ onLogin }) {
   const [mode, setMode] = useState('login')
   const { run, busy, notice } = useAction()
 
@@ -125,7 +175,7 @@ function Login({ onLogin, onBack }) {
           {mode === 'login' ? 'Crear una cuenta' : 'Ya tengo cuenta'}
         </button>
         {mode === 'login' && <p className="hint">Cuenta de prueba: <code>ana_uninorte</code> / <code>candela123</code></p>}
-        <button type="button" className="link back" onClick={onBack}>Volver al inicio</button>
+        <Link to="/" className="link back">Volver al inicio</Link>
       </form>
     </div>
   )

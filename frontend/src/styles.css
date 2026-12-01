@@ -249,6 +249,9 @@ legend { padding: 0 8px; }
 .tab:hover { color: var(--text); transform: none; }
 .tab.active { color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
 .me { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.logo-link, .me-link { text-decoration: none; color: inherit; }
+.me-link:hover { color: var(--text); }
+.tab { display: inline-flex; align-items: center; text-decoration: none; }
 
 .content { width: min(100% - 2 * var(--gutter), var(--max)); margin: 0 auto; padding-block: 32px 64px; display: grid; gap: 24px; }
 .page-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
